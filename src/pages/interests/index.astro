@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getInterests } from '../../lib/content';
+
+const interests = await getInterests();
+---
+
+<Base title="Interests" description="Music, golf, spiritual life, and other things he may choose to share.">
+  <h1>Interests</h1>
+  <p class="lead">These are the areas in progress. Each page has room for practice, reflections, and what to try next.</p>
+  <ul class="areas">
+    {interests.map((interest) => (
+      <li>
+        <a href={`/interests/${interest.id}/`}>
+          <span class="area-title">{interest.data.title}</span>
+          <span class="area-summary">{interest.data.summary}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</Base>

@@ -1,0 +1,86 @@
+---
+import '../styles/global.css';
+import { siteUrl } from '../data/site';
+import { getHomeProfile } from '../lib/content';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const { name } = await getHomeProfile();
+const fullTitle = title === name ? `${name} · Journal` : `${title} · ${name}`;
+const pathname = Astro.url.pathname;
+
+function normalize(path: string) {
+  if (path !== '/' && path.endsWith('/')) return path.slice(0, -1);
+  return path;
+}
+
+const current = normalize(pathname);
+
+function isCurrent(href: string) {
+  const target = normalize(href);
+  if (target === '/') return current === '/';
+  return current === target || current.startsWith(`${target}/`);
+}
+
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/journey/', label: 'Journey' },
+  { href: '/travel/', label: 'Travel' },
+  { href: '/interests/', label: 'Interests' },
+  { href: '/about/', label: 'About' },
+];
+
+const canonical = siteUrl ? new URL(pathname, siteUrl).href : undefined;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <!-- Remove the robots tag only when this site is intentionally published. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="page header-inner">
+        <a class="site-title" href="/">{name}</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            {links.map((link) => (
+              <li>
+                <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="content" tabindex="-1">
+      <div class="page">
+        <slot />
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="page">
+        <p>A journal for review at home. Nothing here goes live until we choose to publish it.</p>
+      </div>
+    </footer>
+  </body>
+</html>

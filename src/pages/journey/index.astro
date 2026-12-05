@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import { cardFromEntry } from '../../lib/cards';
+import { getPublishedCountries, getPublishedJournal } from '../../lib/content';
+
+const journal = await getPublishedJournal();
+const countries = await getPublishedCountries();
+---
+
+<Base
+  title="Journey"
+  description="A reverse-chronological timeline of notes, goals, milestones, and reflections."
+>
+  <h1>Journey</h1>
+  <p class="lead">
+    Newest notes come first. The same note can also appear on a topic page, and on a country page when it names one.
+  </p>
+  {journal.length === 0 ? (
+    <p class="empty">The timeline is ready. Published notes, goals, milestones, and reflections will line up here.</p>
+  ) : (
+    <ol class="timeline">
+      {journal.map((note) => (
+        <li>
+          <EntryCard heading="h2" {...cardFromEntry(note, countries)} />
+        </li>
+      ))}
+    </ol>
+  )}
+</Base>

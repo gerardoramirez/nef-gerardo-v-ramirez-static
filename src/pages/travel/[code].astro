@@ -1,0 +1,70 @@
+---
+import { Image } from 'astro:assets';
+import { getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import { cardFromEntry } from '../../lib/cards';
+import { getPublishedCountries, getPublishedJournal } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const countries = await getPublishedCountries();
+  return countries.map((entry) => ({ params: { code: entry.id } }));
+}
+
+const code = Astro.params.code;
+if (!code) throw new Error('Missing country code.');
+
+const country = await getEntry('countries', code);
+if (!country || country.data.status !== 'published') {
+  throw new Error(`Country is not published: ${code}`);
+}
+
+const { Content } = await render(country);
+const countries = await getPublishedCountries();
+const notes = (await getPublishedJournal()).filter((entry) => entry.data.country === country.data.code);
+---
+
+<Base title={country.data.name} description={country.data.summary}>
+  <article>
+    {country.data.sample && <p class="banner">Sample layout. This is not a trip.</p>}
+    <h1>{country.data.name}</h1>
+    <p>{country.data.summary}</p>
+    <div class="prose">
+      <Content />
+    </div>
+    <h2>Photos</h2>
+    {country.data.photos.length === 0 ? (
+      <p class="empty">No photos yet. Approved photos, with captions, will appear here.</p>
+    ) : (
+      country.data.photos.map((photo) => (
+        <figure class="photo">
+          <Image
+            src={photo.file}
+            alt={photo.alt}
+            layout="constrained"
+            widths={[480, 800, 1200]}
+            sizes="(min-width: 48rem) 42rem, 100vw"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>{photo.caption}</figcaption>
+        </figure>
+      ))
+    )}
+    <h2>Stories</h2>
+    {notes.length === 0 ? (
+      <p class="empty">
+        No stories linked to this country yet. A journal note can point here with a country code, so the story only needs to be written once.
+      </p>
+    ) : (
+      <ul class="timeline">
+        {notes.map((note) => (
+          <li>
+            <EntryCard heading="h3" {...cardFromEntry(note, countries)} />
+          </li>
+        ))}
+      </ul>
+    )}
+    <p><a href="/travel/">Back to the map</a></p>
+  </article>
+</Base>

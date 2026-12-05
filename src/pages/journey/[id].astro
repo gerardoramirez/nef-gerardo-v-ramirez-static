@@ -1,0 +1,46 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getPublishedCountries, getPublishedJournal } from '../../lib/content';
+import { kindLabel, topicLink } from '../../lib/labels';
+
+export async function getStaticPaths() {
+  const journal = await getPublishedJournal();
+  return journal.map((entry) => ({ params: { id: entry.id } }));
+}
+
+const id = Astro.params.id;
+if (!id) throw new Error('Missing journal id.');
+
+const entry = await getEntry('journal', id);
+if (!entry || entry.data.status !== 'published') {
+  throw new Error(`Journal entry is not published: ${id}`);
+}
+
+const { Content } = await render(entry);
+const countries = await getPublishedCountries();
+const country = entry.data.country ? countries.find((item) => item.id === entry.data.country) : undefined;
+---
+
+<Base title={entry.data.title} description={entry.data.summary}>
+  <article>
+    <p class="meta">
+      {entry.data.sample ? <span class="badge">Sample</span> : null}
+      <span>{kindLabel(entry.data.kind)}</span>
+    </p>
+    <h1>{entry.data.title}</h1>
+    {entry.data.sample && <p class="banner">Sample layout. This is not a real note.</p>}
+    <p>{entry.data.summary}</p>
+    <div class="prose">
+      <Content />
+    </div>
+    <p class="topics">
+      {entry.data.topics.map((topic) => {
+        const link = topicLink(topic);
+        return link.href ? <a href={link.href}>{link.label}</a> : <span>{link.label}</span>;
+      })}
+      {country && <a href={`/travel/${country.id}/`}>{country.data.name}</a>}
+    </p>
+    <p><a href="/journey/">Back to the timeline</a></p>
+  </article>
+</Base>

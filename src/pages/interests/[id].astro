@@ -1,0 +1,57 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import { cardFromEntry } from '../../lib/cards';
+import { getInterests, getPublishedCountries, getPublishedJournal } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const interests = await getInterests();
+  return interests.map((entry) => ({ params: { id: entry.id } }));
+}
+
+const id = Astro.params.id;
+if (!id) throw new Error('Missing interest id.');
+
+const interest = await getEntry('interests', id);
+if (!interest) throw new Error(`Unknown interest: ${id}`);
+
+const { Content } = await render(interest);
+const interests = await getInterests();
+const countries = await getPublishedCountries();
+const notes = (await getPublishedJournal()).filter((entry) =>
+  entry.data.topics.some((topic) => topic === id),
+);
+---
+
+<Base title={interest.data.title} description={interest.data.description}>
+  <h1>{interest.data.title}</h1>
+  <nav class="subnav" aria-label="Interests">
+    <ul>
+      {interests.map((item) => (
+        <li>
+          <a href={`/interests/${item.id}/`} aria-current={item.id === interest.id ? 'page' : undefined}>
+            {item.data.title}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <div class="prose">
+    <Content />
+  </div>
+  <section aria-labelledby="notes-heading">
+    <h2 id="notes-heading">Notes</h2>
+    {notes.length === 0 ? (
+      <p class="empty">No published notes for this area yet.</p>
+    ) : (
+      <ul class="timeline">
+        {notes.map((note) => (
+          <li>
+            <EntryCard heading="h3" {...cardFromEntry(note, countries)} />
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Base>

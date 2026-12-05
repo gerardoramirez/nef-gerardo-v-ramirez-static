@@ -1,0 +1,51 @@
+---
+import { formatDate, isoDate } from '../lib/labels';
+
+interface TopicLink {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  href: string;
+  title: string;
+  summary: string;
+  kind: string;
+  sample: boolean;
+  date?: Date;
+  topics: TopicLink[];
+  country?: { label: string; href: string };
+  heading: 'h2' | 'h3';
+}
+
+const { href, title, summary, kind, sample, date, topics, country, heading } = Astro.props;
+---
+
+<article>
+  <p class="meta">
+    {sample ? (
+      <span class="badge">Sample</span>
+    ) : (
+      date && <time datetime={isoDate(date)}>{formatDate(date)}</time>
+    )}
+    <span>{kind}</span>
+  </p>
+  {heading === 'h2' ? (
+    <h2><a href={href}>{title}</a></h2>
+  ) : (
+    <h3><a href={href}>{title}</a></h3>
+  )}
+  <p>{summary}</p>
+  {(topics.length > 0 || country) && (
+    <p class="topics">
+      {topics.map((topic) =>
+        topic.href ? (
+          <a href={topic.href}>{topic.label}</a>
+        ) : (
+          <span>{topic.label}</span>
+        ),
+      )}
+      {country && <a href={country.href}>{country.label}</a>}
+    </p>
+  )}
+</article>

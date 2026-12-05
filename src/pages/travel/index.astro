@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import WorldMap from '../../components/WorldMap.astro';
+import { getPublishedCountries } from '../../lib/content';
+
+const countries = await getPublishedCountries();
+const mapCountries = countries.map((country) => ({
+  code: country.data.code,
+  name: country.data.name,
+  href: `/travel/${country.id}/`,
+  summary: country.data.summary,
+}));
+---
+
+<Base title="Travel" description="Approved countries on a map and in a list, both linking to the same pages.">
+  <h1>Travel</h1>
+  <p class="lead">
+    Approved countries show up on the map and in the list. Both go to the same page. Nothing is listed until it is approved.
+  </p>
+  <WorldMap countries={mapCountries} />
+</Base>

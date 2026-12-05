@@ -1,0 +1,54 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import EntryCard from '../components/EntryCard.astro';
+import { cardFromEntry } from '../lib/cards';
+import { getHomeProfile, getInterests, getPublishedCountries, getPublishedJournal } from '../lib/content';
+
+const { entry, name, goal } = await getHomeProfile();
+const { Content } = await render(entry);
+const journal = await getPublishedJournal();
+const countries = await getPublishedCountries();
+const interests = await getInterests();
+const recent = journal.slice(0, 3);
+---
+
+<Base title={name} description={entry.data.description}>
+  <h1>{name}</h1>
+  {entry.data.placeholder && <p class="banner">Placeholder. The introduction is waiting for his own words.</p>}
+  <div class="prose">
+    <Content />
+  </div>
+  <section class="goal" aria-labelledby="goal-heading">
+    <h2 id="goal-heading">Current goal</h2>
+    <p>{goal}</p>
+  </section>
+  <section aria-labelledby="recent-heading">
+    <h2 id="recent-heading">Recent notes</h2>
+    {recent.length === 0 ? (
+      <p class="empty">No notes yet. Published writing will show up here.</p>
+    ) : (
+      <ul class="timeline">
+        {recent.map((note) => (
+          <li>
+            <EntryCard heading="h3" {...cardFromEntry(note, countries)} />
+          </li>
+        ))}
+      </ul>
+    )}
+    <p><a href="/journey/">Read the timeline</a></p>
+  </section>
+  <section aria-labelledby="exploring-heading">
+    <h2 id="exploring-heading">Exploring</h2>
+    <ul class="areas">
+      {interests.map((interest) => (
+        <li>
+          <a href={`/interests/${interest.id}/`}>
+            <span class="area-title">{interest.data.title}</span>
+            <span class="area-summary">{interest.data.summary}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>

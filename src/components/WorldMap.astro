@@ -1,0 +1,221 @@
+---
+import { feature } from 'topojson-client';
+import { geoArea, geoNaturalEarth1, geoPath } from 'd3-geo';
+import countriesTopo from 'world-atlas/countries-110m.json';
+import { numericIdForAlpha2 } from '../lib/iso3166';
+
+interface MapCountry {
+  code: string;
+  name: string;
+  href: string;
+  summary: string;
+}
+
+interface Props {
+  countries: MapCountry[];
+}
+
+const { countries } = Astro.props;
+const WIDTH = 960;
+const HEIGHT = 500;
+
+const topology = countriesTopo as { objects: { countries: unknown } };
+const collection = feature(topology, topology.objects.countries);
+const features = collection.features.filter((shape) => shape.properties?.name !== 'Antarctica');
+
+const projection = geoNaturalEarth1().fitExtent(
+  [
+    [8, 12],
+    [WIDTH - 8, HEIGHT - 8],
+  ],
+  { type: 'FeatureCollection', features } as never,
+);
+const path = geoPath(projection);
+
+const shapes = features.flatMap((shape) => {
+  const d = path(shape as never);
+  if (!d) return [];
+  const numeric = String(shape.id ?? '').padStart(3, '0');
+  return [{ d, numeric, shape }];
+});
+
+for (const country of countries) {
+  const numeric = numericIdForAlpha2(country.code);
+  if (!numeric || !shapes.some((shape) => shape.numeric === numeric)) {
+    throw new Error(
+      `No world-map shape for country code "${country.code}". Use a lowercase ISO alpha-2 code that exists on the map.`,
+    );
+  }
+}
+
+function largestLandmass(shape: { geometry: unknown }) {
+  const geometry = shape.geometry as { type?: string; coordinates?: unknown[] };
+  if (geometry?.type !== 'MultiPolygon' || !Array.isArray(geometry.coordinates)) return shape;
+  let bestCoordinates = geometry.coordinates[0];
+  let bestArea = -1;
+  for (const coordinates of geometry.coordinates) {
+    const area = geoArea({
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'Polygon', coordinates },
+    } as never);
+    if (area > bestArea) {
+      bestArea = area;
+      bestCoordinates = coordinates;
+    }
+  }
+  return { ...shape, geometry: { type: 'Polygon', coordinates: bestCoordinates } };
+}
+
+const highlighted = countries.flatMap((country) => {
+  const numeric = numericIdForAlpha2(country.code);
+  const shape = shapes.find((item) => item.numeric === numeric);
+  if (!shape) return [];
+  const main = largestLandmass(shape.shape);
+  const d = path(main as never) || shape.d;
+  const bounds = path.bounds(main as never);
+  const width = bounds[1][0] - bounds[0][0];
+  const height = bounds[1][1] - bounds[0][1];
+  const [cx, cy] = path.centroid(main as never);
+  const finite = Number.isFinite(cx) && Number.isFinite(cy);
+  return [
+    {
+      ...country,
+      d,
+      small: width < 16 || height < 16,
+      cx,
+      cy,
+      finite,
+    },
+  ];
+});
+
+const quiet = shapes.filter((shape) => !highlighted.some((item) => item.d === shape.d));
+const mapDescription = countries.length
+  ? `World map with ${countries.length} highlighted ${countries.length === 1 ? 'country' : 'countries'}: ${countries.map((country) => country.name).join(', ')}. Stripes and a dark outline mark each link. The list under the map repeats them.`
+  : 'World map with no countries highlighted yet.';
+---
+
+<section aria-labelledby="map-heading">
+  <h2 id="map-heading">Map</h2>
+  <figure class="map-frame">
+    <svg
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      role={countries.length ? undefined : 'img'}
+      aria-labelledby="map-title map-desc"
+    >
+      <title id="map-title">World map</title>
+      <desc id="map-desc">{mapDescription}</desc>
+      <defs>
+        <pattern id="visited-mark" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="8" height="8" fill="#0a4f3c" />
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#f6f1e7" stroke-width="2" />
+        </pattern>
+      </defs>
+      <g>
+        {quiet.map((shape) => <path class="land" d={shape.d} />)}
+      </g>
+      {highlighted.map((country) => (
+        <a class="map-link" href={country.href} aria-label={`${country.name}. Open the country page.`}>
+          <title>{country.name}</title>
+          <path d={country.d} />
+          {country.small && country.finite && <circle cx={country.cx} cy={country.cy} r="16" />}
+          {!country.small && country.finite && (
+            <text x={country.cx} y={country.cy} text-anchor="middle" dy="0.35em">{country.name}</text>
+          )}
+        </a>
+      ))}
+    </svg>
+    <figcaption>
+      {countries.length
+        ? 'Striped countries are links. The same countries, with the same destinations, are listed below. The list works with a keyboard and without a pointer.'
+        : 'A quiet map until a country is approved.'}
+    </figcaption>
+  </figure>
+
+  <h2 id="country-list-heading">Countries</h2>
+  {countries.length === 0 ? (
+    <p class="empty">No trips to show yet. When a country is approved, it will be highlighted on the map and listed here.</p>
+  ) : (
+    <ul class="country-list">
+      {countries.map((country) => (
+        <li>
+          <a href={country.href}>
+            <span class="country-name">{country.name}</span>
+            <span class="country-summary">{country.summary}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+</section>
+
+<style>
+  .map-frame {
+    margin: 0 0 var(--space-sm);
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: 0.75rem;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .land {
+    fill: #e4dccf;
+    stroke: var(--raised);
+    stroke-width: 0.6;
+  }
+
+  .map-link path {
+    fill: url(#visited-mark);
+    stroke: #083d2e;
+    stroke-width: 1.5;
+  }
+
+  .map-link circle {
+    fill: #083d2e;
+    stroke: #f6f1e7;
+    stroke-width: 2;
+  }
+
+  .map-link text {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    fill: #231c16;
+    stroke: #fffaf3;
+    stroke-width: 4px;
+    paint-order: stroke;
+    pointer-events: none;
+  }
+
+  .map-link:focus {
+    outline: none;
+  }
+
+  .map-link:focus-visible path,
+  .map-link:focus-visible circle {
+    stroke: var(--focus);
+    stroke-width: 3;
+  }
+
+  figcaption {
+    margin-top: 0.6rem;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+
+  .country-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+</style>
