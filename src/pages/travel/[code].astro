@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
 import EntryCard from '../../components/EntryCard.astro';
 import { cardFromEntry } from '../../lib/cards';
 import { getPublishedCountries, getPublishedJournal } from '../../lib/content';
+import { withBase } from '../../lib/paths';
 
 export async function getStaticPaths() {
   const countries = await getPublishedCountries();
@@ -65,6 +66,6 @@ const notes = (await getPublishedJournal()).filter((entry) => entry.data.country
         ))}
       </ul>
     )}
-    <p><a href="/travel/">Back to the map</a></p>
+    <p><a href={withBase('/travel/')}>Back to the map</a></p>
   </article>
 </Base>

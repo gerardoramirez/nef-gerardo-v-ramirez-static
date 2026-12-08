@@ -4,6 +4,7 @@ import Base from '../layouts/Base.astro';
 import EntryCard from '../components/EntryCard.astro';
 import { cardFromEntry } from '../lib/cards';
 import { getHomeProfile, getInterests, getPublishedCountries, getPublishedJournal } from '../lib/content';
+import { withBase } from '../lib/paths';
 
 const { entry, name, goal } = await getHomeProfile();
 const { Content } = await render(entry);
@@ -36,14 +37,14 @@ const recent = journal.slice(0, 3);
         ))}
       </ul>
     )}
-    <p><a href="/journey/">Read the timeline</a></p>
+    <p><a href={withBase('/journey/')}>Read the timeline</a></p>
   </section>
   <section aria-labelledby="exploring-heading">
     <h2 id="exploring-heading">Exploring</h2>
     <ul class="areas">
       {interests.map((interest) => (
         <li>
-          <a href={`/interests/${interest.id}/`}>
+          <a href={withBase(`/interests/${interest.id}/`)}>
             <span class="area-title">{interest.data.title}</span>
             <span class="area-summary">{interest.data.summary}</span>
           </a>

@@ -1,9 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/paths';
 ---
 
 <Base title="Page not found" description="That page is not on this journal.">
   <h1>That page is not here</h1>
   <p>The link may be old, or the note has not been published.</p>
-  <p><a href="/">Go back home</a></p>
+  <p><a href={withBase('/')}>Go back home</a></p>
 </Base>

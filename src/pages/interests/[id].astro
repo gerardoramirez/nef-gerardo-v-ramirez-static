@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import EntryCard from '../../components/EntryCard.astro';
 import { cardFromEntry } from '../../lib/cards';
 import { getInterests, getPublishedCountries, getPublishedJournal } from '../../lib/content';
+import { withBase } from '../../lib/paths';
 
 export async function getStaticPaths() {
   const interests = await getInterests();
@@ -30,7 +31,7 @@ const notes = (await getPublishedJournal()).filter((entry) =>
     <ul>
       {interests.map((item) => (
         <li>
-          <a href={`/interests/${item.id}/`} aria-current={item.id === interest.id ? 'page' : undefined}>
+          <a href={withBase(`/interests/${item.id}/`)} aria-current={item.id === interest.id ? 'page' : undefined}>
             {item.data.title}
           </a>
         </li>

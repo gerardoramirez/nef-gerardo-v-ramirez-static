@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { siteUrl } from '../data/site';
 import { getHomeProfile } from '../lib/content';
+import { withBase } from '../lib/paths';
 
 interface Props {
   title: string;
@@ -21,8 +22,8 @@ function normalize(path: string) {
 const current = normalize(pathname);
 
 function isCurrent(href: string) {
-  const target = normalize(href);
-  if (target === '/') return current === '/';
+  const target = normalize(withBase(href));
+  if (href === '/') return current === target;
   return current === target || current.startsWith(`${target}/`);
 }
 
@@ -51,19 +52,19 @@ const canonical = siteUrl ? new URL(pathname, siteUrl).href : undefined;
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <meta name="generator" content={Astro.generator} />
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
     <header class="site-header">
       <div class="page header-inner">
-        <a class="site-title" href="/">{name}</a>
+        <a class="site-title" href={withBase('/')}>{name}</a>
         <nav class="site-nav" aria-label="Primary">
           <ul>
             {links.map((link) => (
               <li>
-                <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+                <a href={withBase(link.href)} aria-current={isCurrent(link.href) ? 'page' : undefined}>
                   {link.label}
                 </a>
               </li>

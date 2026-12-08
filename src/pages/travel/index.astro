@@ -2,12 +2,13 @@
 import Base from '../../layouts/Base.astro';
 import WorldMap from '../../components/WorldMap.astro';
 import { getPublishedCountries } from '../../lib/content';
+import { withBase } from '../../lib/paths';
 
 const countries = await getPublishedCountries();
 const mapCountries = countries.map((country) => ({
   code: country.data.code,
   name: country.data.name,
-  href: `/travel/${country.id}/`,
+  href: withBase(`/travel/${country.id}/`),
   summary: country.data.summary,
 }));
 ---

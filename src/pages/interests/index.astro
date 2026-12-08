@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { getInterests } from '../../lib/content';
+import { withBase } from '../../lib/paths';
 
 const interests = await getInterests();
 ---
@@ -11,7 +12,7 @@ const interests = await getInterests();
   <ul class="areas">
     {interests.map((interest) => (
       <li>
-        <a href={`/interests/${interest.id}/`}>
+        <a href={withBase(`/interests/${interest.id}/`)}>
           <span class="area-title">{interest.data.title}</span>
           <span class="area-summary">{interest.data.summary}</span>
         </a>

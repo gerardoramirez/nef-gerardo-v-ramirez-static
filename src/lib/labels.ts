@@ -1,3 +1,5 @@
+import { withBase } from './paths';
+
 export const topicLabels = {
   music: 'Music',
   golf: 'Golf',
@@ -27,7 +29,8 @@ const topicHrefs: Record<Topic, string | undefined> = {
 export function topicLink(topic: string): { label: string; href?: string } {
   if (topic in topicLabels) {
     const key = topic as Topic;
-    return { label: topicLabels[key], href: topicHrefs[key] };
+    const href = topicHrefs[key];
+    return { label: topicLabels[key], href: href ? withBase(href) : undefined };
   }
   return { label: topic };
 }

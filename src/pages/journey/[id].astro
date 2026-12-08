@@ -3,6 +3,7 @@ import { getEntry, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { getPublishedCountries, getPublishedJournal } from '../../lib/content';
 import { kindLabel, topicLink } from '../../lib/labels';
+import { withBase } from '../../lib/paths';
 
 export async function getStaticPaths() {
   const journal = await getPublishedJournal();
@@ -39,8 +40,8 @@ const country = entry.data.country ? countries.find((item) => item.id === entry.
         const link = topicLink(topic);
         return link.href ? <a href={link.href}>{link.label}</a> : <span>{link.label}</span>;
       })}
-      {country && <a href={`/travel/${country.id}/`}>{country.data.name}</a>}
+      {country && <a href={withBase(`/travel/${country.id}/`)}>{country.data.name}</a>}
     </p>
-    <p><a href="/journey/">Back to the timeline</a></p>
+    <p><a href={withBase('/journey/')}>Back to the timeline</a></p>
   </article>
 </Base>
