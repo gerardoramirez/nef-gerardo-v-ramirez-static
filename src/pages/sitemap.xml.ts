@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { siteUrl } from '../data/site';
 import { getPublicPaths } from '../lib/content';
+import { withBase } from '../lib/paths';
 
 function escapeXml(value: string) {
   return value
@@ -16,7 +17,8 @@ export const GET: APIRoute = async () => {
   const origin = siteUrl.replace(/\/$/, '');
   const urls = paths
     .map((path) => {
-      const loc = origin ? new URL(path, `${origin}/`).href : path;
+      const basePath = withBase(path);
+      const loc = origin ? new URL(basePath, `${origin}/`).href : basePath;
       return `  <url><loc>${escapeXml(loc)}</loc></url>`;
     })
     .join('\n');

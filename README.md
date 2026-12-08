@@ -158,12 +158,17 @@ Pages are marked `noindex` so an accidental upload is less likely to be indexed.
 
 ## Deploy, after the site is approved
 
-This project is not connected to a host. When you are ready:
+The GitHub Pages workflow builds and deploys each push to `main`. It can also be run manually for `main` from the Actions tab. Its intended address is `https://gerardoramirez.github.io/nef-gerardo-v-ramirez-static/`.
 
-1. Replace the placeholder name, goal, and sample notes.
-2. Set `siteUrl` in [`src/data/site.ts`](src/data/site.ts) to the public origin, with `https` and no trailing slash. The sitemap and canonical URLs use it. Leave it empty until then.
-3. Remove the `noindex, nofollow` robots tag in [`src/layouts/Base.astro`](src/layouts/Base.astro).
-4. Run `npm run build`.
-5. Upload the contents of `dist/` to a static host. No server or database is required.
+Before enabling it:
+
+1. Review the content for public release. The name and goal are placeholders and four sample notes are currently published. Replace them or set the sample notes to draft.
+2. Confirm that GitHub Pages is available for this private repository under the account's plan. A Pages site can be public even when its repository is private; `noindex` does not prevent access.
+3. Configure a branch protection rule or ruleset requiring pull request review before changes reach `main`. Without it, a direct push deploys without review.
+4. In the repository's **Settings → Pages**, select **GitHub Actions** as the build and deployment source. Merge the reviewed workflow into `main` to start the first deployment; check the Actions tab for its result.
+
+The workflow sets the project base path and public origin for links, canonical URLs, and the sitemap. Local builds still use root-relative links and omit canonical URLs. Update `SITE_BASE_PATH` and `PUBLIC_SITE_URL` in the workflow if the URL changes.
+
+Pages retain the `noindex, nofollow` robots tag. Remove it in [`src/layouts/Base.astro`](src/layouts/Base.astro) only if you decide the approved site should appear in search results.
 
 Do not add analytics, comment tools, or embedded widgets that track visitors unless you make that choice separately.
